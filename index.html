@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PicX — Photo &amp; Video Locker (Private Vault)</title>
+<meta name="theme-color" content="#0b0e1a"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
+<meta name="description" content="PicX is a free private photo and video locker: PIN-locked, AES-256 encrypted vault on your own device. Original quality preserved with SHA-256 verification, albums, favorites, trash restore. No cloud, no account, works offline.">
+<meta name="keywords" content="PicX, photo locker, video locker, private vault, photo vault app, hide photos, encrypted gallery">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://picx-apphub.vercel.app/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="PicX">
+<meta property="og:title" content="PicX — Photo &amp; Video Locker">
+<meta property="og:description" content="Your Memories. Your Private Space. PIN-locked encrypted photo &amp; video vault on your device — original quality, no cloud, no account.">
+<meta property="og:url" content="https://picx-apphub.vercel.app/">
+<meta property="og:image" content="https://picx-apphub.vercel.app/icon-512.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="PicX — Photo &amp; Video Locker">
+<meta name="twitter:description" content="Your Memories. Your Private Space. PIN-locked encrypted photo &amp; video vault on your device.">
+<meta name="twitter:image" content="https://picx-apphub.vercel.app/icon-512.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"PicX","url":"https://picx-apphub.vercel.app/","description":"Free PIN-locked, AES-256 encrypted photo and video locker on your device. Original quality preserved, albums, favorites, trash restore. No cloud, no account.","applicationCategory":"UtilitiesApplication","operatingSystem":"Android, Web","offers":{"@type":"Offer","price":"0","priceCurrency":"NPR"},"inLanguage":["en"]}</script>
+</head><body>
+
+<!-- ===== Lock / setup screen ===== -->
+<div id="lockScreen">
+  <div class="lockCard">
+    <img src="icon-192.png" alt="" class="lockIcon">
+    <h1>PicX</h1>
+    <p class="tagline">Your Memories. Your Private Space.</p>
+    <p id="lockMsg" class="lockMsg">Enter your PIN to unlock your vault.</p>
+    <div id="pinDots" aria-hidden="true"></div>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off"
+      maxlength="8" placeholder="PIN (4–8 digits)" aria-label="PIN">
+    <input id="pinConfirm" type="password" inputmode="numeric" autocomplete="off"
+      maxlength="8" placeholder="Confirm PIN" aria-label="Confirm PIN" hidden>
+    <p id="pinError" class="error" role="alert"></p>
+    <button id="unlockBtn" class="primary wide">Unlock</button>
+    <p class="lockNote">🔐 AES-256 encrypted vault, stored only on this device.<br>
+    No cloud · No account · Works offline<br>
+    <span class="credit">Made by Bishwash Majhi</span></p>
+  </div>
+</div>
+
+<!-- ===== App shell ===== -->
+<div id="appShell" hidden>
+<header id="topBar">
+  <div class="brand"><img src="icon-192.png" alt=""><div>
+    <strong>PicX</strong><small>Your Memories. Your Private Space.</small></div></div>
+  <div class="topActions">
+    <button id="themeBtn" class="iconBtn" aria-label="Toggle dark / light theme">🌙</button>
+    <button id="lockNowBtn" class="iconBtn" aria-label="Lock now">🔒</button>
+  </div>
+</header>
+
+<main>
+  <!-- HOME -->
+  <section class="view" id="view-home">
+    <div class="statGrid">
+      <div class="stat"><b id="statPhotos">0</b><span>Photos</span></div>
+      <div class="stat"><b id="statVideos">0</b><span>Videos</span></div>
+      <div class="stat"><b id="statFavs">0</b><span>Favorites</span></div>
+      <div class="stat"><b id="statAlbums">0</b><span>Albums</span></div>
+    </div>
+    <div class="card">
+      <h2>💾 Storage — on this device only</h2>
+      <div class="meter"><div id="storageBar"></div></div>
+      <p id="storageText" class="note">Checking storage…</p>
+      <p class="note">There is <b>no cloud</b> in PicX v1.0. Your vault lives in this
+      app/browser storage on this device; the limit is your device's browser
+      storage. Download originals to back them up.</p>
+      <button id="importBtnHome" class="primary wide">➕ Import photos / videos</button>
+      <button id="trashBtnHome" class="ghost wide">🗑 Trash (<span id="trashCount">0</span>)</button>
+    </div>
+    <div class="card"><h2>🕒 Recent</h2><div id="recentGrid" class="grid"></div>
+      <p id="recentEmpty" class="empty">Nothing here yet. Import your first photo or video — it will be encrypted with your PIN.</p></div>
+  </section>
+
+  <!-- PHOTOS / VIDEOS (shared toolbar pattern) -->
+  <section class="view" id="view-photos" hidden>
+    <div class="toolbar">
+      <input class="searchBox" type="search" placeholder="Search by name…" aria-label="Search photos">
+      <select class="sortSel" aria-label="Sort">
+        <option value="newest">Newest</option><option value="oldest">Oldest</option>
+        <option value="name">Name</option><option value="size">Size</option></select>
+      <button class="favToggle chip" aria-pressed="false">♥ Favorites</button>
+      <button class="selectToggle chip">Select</button>
+    </div>
+    <div class="bulkBar" hidden>
+      <span class="bulkCount">0 selected</span>
+      <button data-bulk="favorite">♥ Favorite</button>
+      <button data-bulk="album">📁 Album</button>
+      <button data-bulk="trash">🗑 Trash</button>
+      <button data-bulk="cancel">✕</button>
+    </div>
+    <div class="grid" id="photoGrid"></div>
+    <p class="empty" id="photoEmpty">No photos yet. Tap ➕ Import to add photos to your vault.</p>
+    <button class="primary wide importBtn">➕ Import photos / videos</button>
+  </section>
+
+  <section class="view" id="view-videos" hidden>
+    <div class="toolbar">
+      <input class="searchBox" type="search" placeholder="Search by name…" aria-label="Search videos">
+      <select class="sortSel" aria-label="Sort">
+        <option value="newest">Newest</option><option value="oldest">Oldest</option>
+        <option value="name">Name</option><option value="size">Size</option></select>
+      <button class="favToggle chip" aria-pressed="false">♥ Favorites</button>
+      <button class="selectToggle chip">Select</button>
+    </div>
+    <div class="bulkBar" hidden>
+      <span class="bulkCount">0 selected</span>
+      <button data-bulk="favorite">♥ Favorite</button>
+      <button data-bulk="album">📁 Album</button>
+      <button data-bulk="trash">🗑 Trash</button>
+      <button data-bulk="cancel">✕</button>
+    </div>
+    <div class="grid" id="videoGrid"></div>
+    <p class="empty" id="videoEmpty">No videos yet. Tap ➕ Import to add videos to your vault.</p>
+    <button class="primary wide importBtn">➕ Import photos / videos</button>
+  </section>
+
+  <!-- ALBUMS -->
+  <section class="view" id="view-albums" hidden>
+    <div id="albumListWrap">
+      <button id="newAlbumBtn" class="primary wide">➕ New album</button>
+      <div id="albumList"></div>
+      <p class="empty" id="albumEmpty">No albums yet. Create one, then move photos/videos into it with Select → 📁 Album.</p>
+    </div>
+    <div id="albumDetail" hidden>
+      <button id="albumBackBtn" class="ghost">← Albums</button>
+      <h2 id="albumTitle"></h2>
+      <div class="grid" id="albumGrid"></div>
+      <p class="empty" id="albumDetailEmpty">This album is empty.</p>
+    </div>
+  </section>
+
+  <!-- TRASH -->
+  <section class="view" id="view-trash" hidden>
+    <button id="trashBackBtn" class="ghost">← Back</button>
+    <h2>🗑 Trash</h2>
+    <p class="note">Trashed items stay encrypted in your vault until you delete them forever.</p>
+    <div id="trashList"></div>
+    <p class="empty" id="trashEmpty">Trash is empty.</p>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings" hidden>
+    <div class="card"><h2>⚙️ Settings</h2>
+      <label>Auto-lock after inactivity</label>
+      <select id="autoLockSel">
+        <option value="0">Never</option><option value="1">1 minute</option>
+        <option value="2">2 minutes</option><option value="5">5 minutes</option>
+        <option value="10">10 minutes</option><option value="30">30 minutes</option>
+      </select>
+      <label>Theme</label>
+      <select id="themeSel"><option value="dark">Dark</option><option value="light">Light</option></select>
+      <button id="lockNowBtn2" class="ghost wide">🔒 Lock now</button>
+      <button id="trashBtnSettings" class="ghost wide">🗑 Open trash</button>
+    </div>
+    <div class="card"><h2>🔑 Change PIN</h2>
+      <input id="oldPin" type="password" inputmode="numeric" maxlength="8" placeholder="Current PIN" aria-label="Current PIN">
+      <input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4–8 digits)" aria-label="New PIN">
+      <input id="newPin2" type="password" inputmode="numeric" maxlength="8" placeholder="Confirm new PIN" aria-label="Confirm new PIN">
+      <p id="changePinMsg" class="note"></p>
+      <button id="changePinBtn" class="primary wide">Change PIN</button>
+    </div>
+    <div class="card"><h2>💾 Storage details</h2><p id="storageDetails" class="note">—</p></div>
+    <div class="card"><h2>ℹ️ About PicX v1.0</h2>
+      <p class="note">PicX is a private photo &amp; video locker. Everything is encrypted
+      (AES-256-GCM; PIN stretched with PBKDF2) and stored <b>only on this device</b>.
+      Original files are preserved byte-for-byte and verified with SHA-256 on every
+      view and download.</p>
+      <h3>Honest limits of v1.0</h3>
+      <ul class="limits">
+        <li><b>No cloud backup, sync or account.</b> Files stay on this device.
+          Uninstalling the app or clearing its data deletes the vault forever —
+          download/export your originals to back them up.</li>
+        <li><b>Forgot your PIN = vault cannot be opened.</b> There is no reset,
+          because nobody else has your key.</li>
+        <li><b>Biometric (fingerprint/face) unlock is not available</b> in this
+          PWA/WebView shell — PIN only. We will not show a fake biometric button.</li>
+        <li><b>No subscription, nothing to buy.</b> Storage is limited only by
+          this device's browser/app storage (shown above).</li>
+        <li>Importing does not delete the original from your gallery — delete it
+          yourself if you want it only inside PicX.</li>
+      </ul>
+      <p class="note"><a href="privacy.html">Privacy policy</a></p>
+      <p class="credit">Made by Bishwash Majhi</p>
+    </div>
+  </section>
+</main>
+
+<nav id="bottomNav">
+  <button data-view="home" class="on"><span>🏠</span>Home</button>
+  <button data-view="photos"><span>🖼</span>Photos</button>
+  <button data-view="videos"><span>🎬</span>Videos</button>
+  <button data-view="albums"><span>📁</span>Albums</button>
+  <button data-view="settings"><span>⚙️</span>Settings</button>
+</nav>
+</div>
+
+<!-- ===== Full-screen viewer ===== -->
+<div id="viewer" hidden>
+  <div class="viewerTop">
+    <button id="viewerClose" class="iconBtn" aria-label="Close">✕</button>
+    <div id="viewerTitle"></div>
+    <span id="viewerVerified" class="badge" title="SHA-256 of the decrypted original matches the stored checksum">✓ SHA-256 verified</span>
+  </div>
+  <div id="viewerStage">
+    <img id="viewerImg" alt="" hidden>
+    <video id="viewerVideo" controls playsinline hidden></video>
+    <button id="viewerPrev" class="navArrow left" aria-label="Previous">‹</button>
+    <button id="viewerNext" class="navArrow right" aria-label="Next">›</button>
+  </div>
+  <div class="viewerBar">
+    <button id="vFav">♡ Favorite</button>
+    <button id="vZoomOut">－ Zoom</button>
+    <button id="vZoomIn">＋ Zoom</button>
+    <button id="vZoomReset">Reset</button>
+    <button id="vSlideshow">▶ Slideshow</button>
+    <button id="vAlbum">📁 Album</button>
+    <button id="vDownload">⬇ Download</button>
+    <button id="vInfo">ℹ Info</button>
+    <button id="vTrash">🗑 Trash</button>
+  </div>
+  <div id="viewerInfo" hidden></div>
+</div>
+
+<!-- ===== Generic modal (album picker / confirm / prompt) ===== -->
+<div id="modal" hidden><div class="modalCard">
+  <h3 id="modalTitle"></h3><div id="modalBody"></div>
+  <div class="modalBtns"><button id="modalCancel" class="ghost">Cancel</button>
+  <button id="modalOk" class="primary">OK</button></div>
+</div></div>
+
+<input id="fileInput" type="file" accept="image/*,video/*" multiple hidden>
+<p id="toast" class="toast" role="status"></p>
+
+<script type="module" src="app.js"></script>
+<script>window.APPHUB_ANALYTICS_CONFIG={"appId": "picx", "appVersion": "1.0", "features": {"importBtnHome": "add_entry", "changePinBtn": "settings", "newAlbumBtn": "add_entry", "lockNowBtn": "settings"}, "navFeatures": {"home": "history", "photos": "search", "videos": "search", "albums": "history", "settings": "settings"}};</script>
+<script src="apphub-analytics.js"></script>
+<script src="analytics-ui.js"></script>
+</body></html>
