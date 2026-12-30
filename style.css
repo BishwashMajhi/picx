@@ -17,7 +17,7 @@ label{font-size:.9rem;color:var(--muted)}
 h2{margin:.2em 0 .6em;font-size:1.15rem}h3{margin:1em 0 .3em}
 .note{color:var(--muted);font-size:.92rem}.error{color:var(--danger);min-height:1.2em;font-weight:600}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
-.credit{font-size:11px;opacity:.8}
+.credit{font-size:9px;opacity:.55;letter-spacing:.2px}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
 padding:16px;margin:14px 0}
 main{max-width:860px;margin:0 auto;padding:12px 14px 96px}
@@ -113,3 +113,6 @@ background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:12px;pad
 opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%)}
 [hidden]{display:none!important}
+
+.lockNowBtn{background:linear-gradient(135deg,var(--accent),#5a3df0);color:#fff;font-weight:700;padding:9px 12px;white-space:nowrap}
+button[disabled]{opacity:.55;cursor:not-allowed}

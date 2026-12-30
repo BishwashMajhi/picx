@@ -4,7 +4,7 @@
 <title>PicX — Photo &amp; Video Locker (Private Vault)</title>
 <meta name="theme-color" content="#0b0e1a"><link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css">
-<meta name="description" content="PicX is a free private photo and video locker: PIN-locked, AES-256 encrypted vault on your own device. Original quality preserved with SHA-256 verification, albums, favorites, trash restore. No cloud, no account, works offline.">
+<meta name="description" content="PicX is a private photo and video locker: PIN-locked, AES-256 encrypted vault on your own device. Original quality preserved with SHA-256 verification, albums, favorites, trash restore. No cloud, no account, works offline.">
 <meta name="keywords" content="PicX, photo locker, video locker, private vault, photo vault app, hide photos, encrypted gallery">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="https://picx-apphub.vercel.app/">
@@ -35,7 +35,7 @@
     <button id="unlockBtn" class="primary wide">Unlock</button>
     <p class="lockNote">🔐 AES-256 encrypted vault, stored only on this device.<br>
     No cloud · No account · Works offline<br>
-    <span class="credit">Made by Bishwash Majhi</span></p>
+    <span class="credit">Made by Bishwash</span></p>
   </div>
 </div>
 
@@ -46,7 +46,7 @@
     <strong>PicX</strong><small>Your Memories. Your Private Space.</small></div></div>
   <div class="topActions">
     <button id="themeBtn" class="iconBtn" aria-label="Toggle dark / light theme">🌙</button>
-    <button id="lockNowBtn" class="iconBtn" aria-label="Lock now">🔒</button>
+    <button id="lockNowBtn" class="lockNowBtn" aria-label="Lock now immediately">🔒 Lock now</button>
   </div>
 </header>
 
@@ -60,12 +60,13 @@
       <div class="stat"><b id="statAlbums">0</b><span>Albums</span></div>
     </div>
     <div class="card">
-      <h2>💾 Storage — on this device only</h2>
+      <h2>💾 Storage — Free plan up to 10 GB</h2>
       <div class="meter"><div id="storageBar"></div></div>
       <p id="storageText" class="note">Checking storage…</p>
-      <p class="note">There is <b>no cloud</b> in PicX v1.0. Your vault lives in this
-      app/browser storage on this device; the limit is your device's browser
-      storage. Download originals to back them up.</p>
+      <p class="note">Free plan includes up to <b>10 GB</b> vault storage on this device.
+      More than 10 GB requires a <b>subscription</b> (checkout not available yet — see Settings).
+      There is <b>no cloud</b> in PicX; download originals to back them up.</p>
+      <button id="lockNowBtnHome" class="primary wide">🔒 Lock now (immediate)</button>
       <button id="importBtnHome" class="primary wide">➕ Import photos / videos</button>
       <button id="trashBtnHome" class="ghost wide">🗑 Trash (<span id="trashCount">0</span>)</button>
     </div>
@@ -151,7 +152,9 @@
       </select>
       <label>Theme</label>
       <select id="themeSel"><option value="dark">Dark</option><option value="light">Light</option></select>
-      <button id="lockNowBtn2" class="ghost wide">🔒 Lock now</button>
+      <label>Immediate lock when app is hidden / backgrounded</label>
+      <select id="lockOnHideSel"><option value="1">On — lock instantly (recommended)</option><option value="0">Off</option></select>
+      <button id="lockNowBtn2" class="primary wide">🔒 Lock now (immediate)</button>
       <button id="trashBtnSettings" class="ghost wide">🗑 Open trash</button>
     </div>
     <div class="card"><h2>🔑 Change PIN</h2>
@@ -162,12 +165,23 @@
       <button id="changePinBtn" class="primary wide">Change PIN</button>
     </div>
     <div class="card"><h2>💾 Storage details</h2><p id="storageDetails" class="note">—</p></div>
-    <div class="card"><h2>ℹ️ About PicX v1.0</h2>
+    <div class="card"><h2>⭐ PicX Premium — more than 10 GB</h2>
+      <p id="planText" class="note">Free plan: up to 10 GB.</p>
+      <p class="note"><b>Free:</b> up to 10 GB vault storage.<br>
+      <b>Premium (subscription required):</b> more than 10 GB storage.</p>
+      <p class="note">⚠️ Subscription checkout is <b>not available yet</b>. No payment provider
+      (Play Billing / eSewa / Khalti) is connected for PicX, so we cannot charge you or
+      unlock more than 10 GB today. Nothing will be charged. When real checkout opens,
+      subscribing here will unlock storage above 10 GB. Until then, imports that would
+      exceed 10 GB are blocked and your existing files are never deleted.</p>
+      <button class="ghost wide" disabled aria-disabled="true">Subscribe — coming soon (no charge)</button>
+    </div>
+    <div class="card"><h2>ℹ️ About PicX v1.1</h2>
       <p class="note">PicX is a private photo &amp; video locker. Everything is encrypted
       (AES-256-GCM; PIN stretched with PBKDF2) and stored <b>only on this device</b>.
       Original files are preserved byte-for-byte and verified with SHA-256 on every
       view and download.</p>
-      <h3>Honest limits of v1.0</h3>
+      <h3>Honest limits of v1.1</h3>
       <ul class="limits">
         <li><b>No cloud backup, sync or account.</b> Files stay on this device.
           Uninstalling the app or clearing its data deletes the vault forever —
@@ -176,13 +190,16 @@
           because nobody else has your key.</li>
         <li><b>Biometric (fingerprint/face) unlock is not available</b> in this
           PWA/WebView shell — PIN only. We will not show a fake biometric button.</li>
-        <li><b>No subscription, nothing to buy.</b> Storage is limited only by
-          this device's browser/app storage (shown above).</li>
+        <li><b>Free up to 10 GB; more requires a subscription.</b> Checkout is not
+          connected yet, so paid storage cannot be unlocked and nothing is charged.
+          Imports over 10 GB are blocked; existing files are never deleted.</li>
+        <li><b>Immediate lock:</b> Lock now button locks instantly; by default PicX
+          also locks immediately when the app is hidden/backgrounded (Settings).</li>
         <li>Importing does not delete the original from your gallery — delete it
           yourself if you want it only inside PicX.</li>
       </ul>
       <p class="note"><a href="privacy.html">Privacy policy</a></p>
-      <p class="credit">Made by Bishwash Majhi</p>
+      <p class="credit">Made by Bishwash</p>
     </div>
   </section>
 </main>
@@ -234,7 +251,7 @@
 <p id="toast" class="toast" role="status"></p>
 
 <script type="module" src="app.js"></script>
-<script>window.APPHUB_ANALYTICS_CONFIG={"appId": "picx", "appVersion": "1.0", "features": {"importBtnHome": "add_entry", "changePinBtn": "settings", "newAlbumBtn": "add_entry", "lockNowBtn": "settings"}, "navFeatures": {"home": "history", "photos": "search", "videos": "search", "albums": "history", "settings": "settings"}};</script>
+<script>window.APPHUB_ANALYTICS_CONFIG={"appId": "picx", "appVersion": "1.1", "features": {"importBtnHome": "add_entry", "changePinBtn": "settings", "newAlbumBtn": "add_entry", "lockNowBtn": "settings"}, "navFeatures": {"home": "history", "photos": "search", "videos": "search", "albums": "history", "settings": "settings"}};</script>
 <script src="apphub-analytics.js"></script>
 <script src="analytics-ui.js"></script>
 </body></html>

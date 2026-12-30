@@ -1,6 +1,6 @@
-import { validatePin, createVault, wrapMasterKey, unwrapMasterKey, encryptBytes, decryptBytes, sha256Hex, shortHash, kindOf, filterSortItems, formatBytes, vaultStats } from './vault-core.js';
+import { validatePin, createVault, wrapMasterKey, unwrapMasterKey, encryptBytes, decryptBytes, sha256Hex, shortHash, kindOf, filterSortItems, formatBytes, vaultStats, FREE_STORAGE_LIMIT_BYTES, storagePlan, planImports } from './vault-core.js';
 
-// PicX v1.0 — on-device encrypted photo & video locker. No cloud, no account.
+// PicX v1.1 — on-device encrypted photo & video locker. No cloud, no account.
 // Vault data (encrypted originals + encrypted thumbnails + albums) in IndexedDB.
 // Only non-sensitive settings (theme, auto-lock minutes) in localStorage.
 const $ = (s, r = document) => r.querySelector(s);
@@ -8,7 +8,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
 
 // ---------- settings / theme ----------
-const settings = Object.assign({ theme: 'dark', autoLockMin: 5 },
+const settings = Object.assign({ theme: 'dark', autoLockMin: 5, lockOnHide: true },
   JSON.parse(localStorage.getItem('picx-settings') || '{}'));
 const saveSettings = () => localStorage.setItem('picx-settings', JSON.stringify(settings));
 function applyTheme() {
@@ -111,8 +111,12 @@ async function tryUnlock() {
     $('#pinInput').value = ''; updateDots();
   } finally { $('#unlockBtn').disabled = false; }
 }
-function lock() {
+function lock(reason) {
+  if (!masterKey && $('#lockScreen') && !$('#lockScreen').hidden) return;
   masterKey = null; items = []; albums = []; selected.clear(); selectMode = false;
+  viewerList = []; $('#pinInput').value = ''; $('#pinConfirm').value = '';
+  const vid = $('#viewerVideo'); if (vid) { vid.pause(); vid.removeAttribute('src'); }
+  if (reason) toast(reason);
   for (const u of thumbUrls.values()) URL.revokeObjectURL(u);
   thumbUrls.clear();
   closeViewer();
@@ -140,12 +144,16 @@ for (const ev of ['pointerdown', 'keydown', 'touchstart'])
   document.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true });
 document.addEventListener('visibilitychange', () => {
   if (!masterKey) return;
-  if (document.hidden) hiddenAt = Date.now();
-  else if (hiddenAt && settings.autoLockMin &&
-           Date.now() - hiddenAt > settings.autoLockMin * 60000) { lock(); toast('Auto-locked 🔒'); }
-  hiddenAt = document.hidden ? hiddenAt : null;
-  lastActivity = Date.now();
+  if (document.hidden) {
+    hiddenAt = Date.now();
+    if (settings.lockOnHide) lock(); // immediate lock on background/hide (default ON)
+  } else {
+    if (hiddenAt && settings.autoLockMin &&
+        Date.now() - hiddenAt > settings.autoLockMin * 60000) lock('Auto-locked 🔒');
+    hiddenAt = null; lastActivity = Date.now();
+  }
 });
+window.addEventListener('pagehide', () => { if (masterKey && settings.lockOnHide) lock(); });
 
 // ---------- navigation ----------
 function showView(name) {
@@ -202,8 +210,12 @@ async function thumbUrl(item) {
 async function importFiles(fileList) {
   const files = [...fileList].filter((f) => f.type.startsWith('image/') || f.type.startsWith('video/'));
   if (!files.length) { toast('Choose image or video files.'); return; }
-  let done = 0, failed = 0;
-  for (const file of files) {
+  const usedBefore = vaultStats(items).bytes;
+  const plan = planImports(usedBefore, files.map((f) => f.size));
+  let done = 0, failed = 0, blocked = 0;
+  for (let fi = 0; fi < files.length; fi++) {
+    const file = files[fi];
+    if (!plan.results[fi].allowed) { blocked++; continue; }
     toast(`Encrypting ${done + failed + 1}/${files.length}: ${file.name}`);
     try {
       const original = await file.arrayBuffer();
@@ -222,7 +234,11 @@ async function importFiles(fileList) {
     } catch (e) { failed++; }
   }
   renderAll();
-  toast(failed
+  if (blocked) {
+    const sp = storagePlan(vaultStats(items).bytes);
+    toast(`⛔ ${blocked} file(s) not imported: Free plan limit is 10 GB (used ${formatBytes(sp.usedBytes)} of 10 GB, ${formatBytes(sp.remainingBytes)} left). More than 10 GB needs a subscription — checkout is not available yet, no charge. Existing files were not deleted. Imported ${done}.`);
+    showView('settings');
+  } else toast(failed
     ? `Imported ${done}, failed ${failed} (storage full?). Originals in your gallery are unchanged.`
     : `✅ ${done} item(s) encrypted into your vault. Delete gallery originals yourself if you want them only here.`);
 }
@@ -310,21 +326,21 @@ function renderAll() {
   $$('.selectToggle').forEach((b) => b.classList.toggle('on', selectMode));
 }
 async function renderStorage(st) {
-  let quota = null, used = null;
+  const sp = storagePlan(st.bytes);
+  $('#storageBar').style.width = sp.percent + '%';
+  let device = '';
   try {
     if (navigator.storage && navigator.storage.estimate) {
       const e = await navigator.storage.estimate();
-      quota = e.quota; used = e.usage;
+      if (e.quota) device = ` Device/browser storage: about ${formatBytes(e.usage)} used of ${formatBytes(e.quota)} available.`;
     }
   } catch (e) { /* estimate unavailable */ }
-  const pct = quota ? Math.min(100, (used / quota) * 100) : 0;
-  $('#storageBar').style.width = pct + '%';
-  const text = quota
-    ? `Vault originals: ${formatBytes(st.bytes)} · This app/browser uses ${formatBytes(used)} of about ${formatBytes(quota)} available on this device (${pct.toFixed(1)}%).`
-    : `Vault originals: ${formatBytes(st.bytes)}. Browser storage estimate unavailable here; limit is this device's storage.`;
+  const text = `Free plan: ${formatBytes(sp.usedBytes)} used of 10 GB · ${formatBytes(sp.remainingBytes)} remaining` +
+    (sp.overLimitBytes ? ` · ${formatBytes(sp.overLimitBytes)} over the free limit (existing files kept; new imports blocked until you free space or subscribe when checkout opens)` : '') + '.' + device;
   $('#storageText').textContent = text;
   $('#storageDetails').textContent = text +
-    ' No cloud storage is used. Uninstalling or clearing app data deletes the vault — download originals to back up.';
+    ' More than 10 GB requires a subscription. Subscription checkout is not available yet — no charge, and paid storage cannot be unlocked until a real payment provider is connected. No cloud storage is used; files stay on this device. Uninstalling or clearing app data deletes the vault — download originals to back up.';
+  const planEl = $('#planText'); if (planEl) planEl.textContent = text;
 }
 function renderAlbums() {
   $('#albumListWrap').hidden = !!openAlbumId;
@@ -504,8 +520,10 @@ function wire() {
     settings.theme = settings.theme === 'dark' ? 'light' : 'dark';
     saveSettings(); applyTheme();
   };
-  $('#lockNowBtn').onclick = lock;
-  $('#lockNowBtn2').onclick = lock;
+  $('#lockNowBtn').onclick = () => lock('Locked 🔒 Enter PIN to reopen.');
+  const lnh=$('#lockNowBtnHome'); if(lnh) lnh.onclick=()=>lock('Locked 🔒 Enter PIN to reopen.');
+  $('#lockNowBtn2').onclick = () => lock('Locked 🔒 Enter PIN to reopen.');
+  const lh = $('#lockOnHideSel'); if (lh) { lh.value = settings.lockOnHide ? '1' : '0'; lh.onchange = (e) => { settings.lockOnHide = e.target.value === '1'; saveSettings(); toast(settings.lockOnHide ? 'Immediate lock when app is hidden: ON' : 'Immediate lock when hidden: OFF'); }; }
   const openPicker = () => $('#fileInput').click();
   $('#importBtnHome').onclick = openPicker;
   $$('.importBtn').forEach((b) => b.onclick = openPicker);

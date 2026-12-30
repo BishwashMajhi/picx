@@ -13,7 +13,8 @@
 //    decrypt (view + download), so corruption/tampering is detected.
 //  - Wrong PIN => AES-GCM tag check fails => unlock is rejected.
 export const PBKDF2_ITERATIONS = 210000;
-export const APP_VERSION = '1.0';
+export const APP_VERSION = '1.1';
+export const FREE_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB free plan
 
 const subtle = () => globalThis.crypto.subtle;
 export const randomBytes = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
@@ -123,3 +124,31 @@ export function vaultStats(items) {
     bytes: items.reduce((s, i) => s + (i.size || 0), 0),
   };
 }
+
+// ---- storage plan / quota (v1.1) ----
+// Free plan: up to 10 GB of vault originals (incl. trash, since trashed
+// files still occupy the vault). More than 10 GB requires a subscription;
+// checkout is NOT connected yet, so nothing here can unlock paid storage.
+export function storagePlan(usedBytes, limitBytes = FREE_STORAGE_LIMIT_BYTES) {
+  const used = Math.max(0, usedBytes || 0);
+  return { plan: 'free', limitBytes, usedBytes: used,
+    remainingBytes: Math.max(0, limitBytes - used),
+    overLimitBytes: Math.max(0, used - limitBytes),
+    percent: limitBytes ? Math.min(100, (used / limitBytes) * 100) : 0,
+    subscriptionRequiredForMore: true, checkoutAvailable: false };
+}
+// Decide per-file imports against the free limit without deleting anything.
+// Files that fit are allowed (in order); files that would exceed are blocked.
+export function planImports(usedBytes, fileSizes, limitBytes = FREE_STORAGE_LIMIT_BYTES) {
+  let used = Math.max(0, usedBytes || 0);
+  const results = (fileSizes || []).map((size) => {
+    const n = Math.max(0, size || 0);
+    if (used + n <= limitBytes) { used += n; return { size: n, allowed: true, reason: null }; }
+    return { size: n, allowed: false, reason: 'free-limit' };
+  });
+  return { results, allowedCount: results.filter(r => r.allowed).length,
+    blockedCount: results.filter(r => !r.allowed).length,
+    projectedUsedBytes: used, remainingBytes: Math.max(0, limitBytes - used) };
+}
+export const canImportBytes = (usedBytes, incomingBytes, limitBytes = FREE_STORAGE_LIMIT_BYTES) =>
+  Math.max(0, usedBytes || 0) + Math.max(0, incomingBytes || 0) <= limitBytes;

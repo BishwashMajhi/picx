@@ -1,7 +1,6 @@
-# PicX — Photo & Video Locker v1.0
+# PicX — Photo & Video Locker v1.1
 Day 9 daily app, 2026-12-30 (owner override replacing Bachat Hisab for Dec 30).
-Tagline: *Your Memories. Your Private Space.* Made by Bishwash Majhi (lock screen +
-Settings/About footer).
+Tagline: *Your Memories. Your Private Space.* "Made by Bishwash" very small inside app only (lock screen + Settings/About); never in promo videos/captions.
 
 ## What it is (honest architecture)
 On-device encrypted vault ONLY. **No cloud backup, no sync, no account, no
@@ -68,3 +67,21 @@ device; no headless browser was available in the build environment.
 ## Links (fill in at publish time)
 Canonical (planned): https://picx-apphub.vercel.app/ · All APP HUB apps:
 https://apphub-nepal.vercel.app/
+
+
+## v1.1 update (2026-12-30, owner request)
+- **Immediate lock:** prominent 🔒 Lock now (header, Home, Settings) locks
+  instantly, clears master key/session/thumbnails/viewer, PIN required to
+  reopen. By default PicX also locks **immediately when hidden/backgrounded**
+  (`lockOnHide`, Settings toggle; `visibilitychange` + `pagehide`).
+- **Storage plan:** Free up to **10 GB** vault originals (incl. trash).
+  Home/Settings show used / 10 GB + remaining. Imports that would exceed
+  10 GB are blocked per-file with a clear message; existing files are never
+  deleted, view/download still work over the limit.
+- **Subscription honesty:** more than 10 GB requires a subscription, but
+  checkout is **not connected** (no Play Billing/eSewa/Khalti merchant
+  verified for PicX). Premium screen states coming soon, disabled subscribe
+  button, no charge, paid storage cannot be unlocked yet. No fake checkout.
+- Tests: 20 vault/quota/lock + 8 analytics passed. APK v1.1 versionCode 2,
+  same signer, 246,882 B, SHA-256
+  `8e43a547571e717dabbe686933fe0e8028006b3cbbc735543712d736b0dfe144`.
