@@ -13,17 +13,19 @@
 //    decrypt (view + download), so corruption/tampering is detected.
 //  - Wrong PIN => AES-GCM tag check fails => unlock is rejected.
 export const PBKDF2_ITERATIONS = 210000;
-export const APP_VERSION = '1.1';
+export const APP_VERSION = '1.2';
 export const FREE_STORAGE_LIMIT_BYTES = 10 * 1024 * 1024 * 1024; // 10 GB free plan
 
 const subtle = () => globalThis.crypto.subtle;
 export const randomBytes = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
 
 export function validatePin(pin) {
-  if (typeof pin !== 'string' || !/^\d{4,8}$/.test(pin))
-    return { ok: false, error: 'PIN must be 4 to 8 digits.' };
-  return { ok: true };
+  // PIN: 4-8 digits. Password alternative: 8-32 characters (no spaces).
+  if (typeof pin === 'string' && (/^\d{4,8}$/.test(pin) || /^\S{8,32}$/.test(pin)))
+    return { ok: true };
+  return { ok: false, error: 'Use a PIN of 4 to 8 digits, or a password of 8 to 32 characters (no spaces).' };
 }
+export const validateCredential = validatePin;
 
 export async function sha256Hex(bytes) {
   const buf = bytes instanceof ArrayBuffer ? bytes : bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
@@ -85,17 +87,25 @@ export async function decryptBytes(masterKey, iv, data) {
 }
 
 // ---- pure list helpers (search / sort / filter) ----
-export const kindOf = (type) => (type && type.startsWith('video/') ? 'video' : 'photo');
+export function kindOf(type, name='') {
+  if (type && type.startsWith('video/')) return 'video';
+  if (type && type.startsWith('image/')) return 'photo';
+  return /\.(mp4|mkv|mov|webm|avi|3gp)$/i.test(name||'') ? 'video' : 'photo';
+}
+export const SUPPORTED_EXT = /\.(jpe?g|png|webp|gif|bmp|heic|heif|mp4|mkv|mov|webm|avi|3gp)$/i;
+export const isSupportedMedia = (type,name='') => !!((type&&(type.startsWith('image/')||type.startsWith('video/')))||SUPPORTED_EXT.test(name||''));
 
 export function filterSortItems(items, opts = {}) {
-  const { query = '', sort = 'newest', favoritesOnly = false, kind = null, albumId = undefined, trashed = false } = opts;
+  const { query = '', sort = 'newest', favoritesOnly = false, kind = null, albumId = undefined, trashed = false, vaultId = undefined, dateRange = 'all', now = Date.now() } = opts;
   const q = query.trim().toLowerCase();
   let out = items.filter((it) =>
     !!it.trashed === trashed &&
     (!kind || it.kind === kind) &&
     (albumId === undefined || (it.albumId || null) === albumId) &&
     (!favoritesOnly || it.favorite) &&
-    (!q || it.name.toLowerCase().includes(q)));
+    (!q || it.name.toLowerCase().includes(q)) &&
+    (vaultId === undefined || (it.vaultId || 'real') === vaultId) &&
+    (dateRange === 'all' || it.addedAt >= now - ({today:864e5,week:6048e5,month:2592e6}[dateRange]||Infinity)));
   const by = {
     newest: (a, b) => b.addedAt - a.addedAt,
     oldest: (a, b) => a.addedAt - b.addedAt,
@@ -152,3 +162,70 @@ export function planImports(usedBytes, fileSizes, limitBytes = FREE_STORAGE_LIMI
 }
 export const canImportBytes = (usedBytes, incomingBytes, limitBytes = FREE_STORAGE_LIMIT_BYTES) =>
   Math.max(0, usedBytes || 0) + Math.max(0, incomingBytes || 0) <= limitBytes;
+
+// ---- v1.2 helpers ----
+// Auto-lock: 0 seconds = IMMEDIATE on losing foreground (never "disabled").
+// -1 = never auto-lock (only if user explicitly chooses it).
+export const DEFAULT_AUTO_LOCK_SEC = 0;
+export function shouldLockOnHide(autoLockSec) { return autoLockSec === 0; }
+export function autoLockDue(autoLockSec, lastActivity, now = Date.now()) {
+  if (autoLockSec === 0) return false; // handled instantly on hide/blur, not by timer
+  if (!autoLockSec || autoLockSec < 0) return false;
+  return now - lastActivity >= autoLockSec * 1000;
+}
+// Recovery code: shown once, wraps master key like a PIN (hashed via PBKDF2 wrap).
+export function generateRecoveryCode() {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const b = randomBytes(20);
+  const raw = [...b].map(x => abc[x % abc.length]).join('');
+  return raw.replace(/(.{4})(?=.)/g, '$1-');
+}
+export const normalizeRecoveryCode = (c) => String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+export const validRecoveryCode = (c) => /^[A-Z2-9]{20}$/.test(normalizeRecoveryCode(c));
+// Album PIN: salted SHA-256 (album lock is a second gate inside unlocked vault).
+export async function hashAlbumPin(pin, saltB64) {
+  const salt = saltB64 || btoa(String.fromCharCode(...randomBytes(12)));
+  const hash = await sha256Hex(new TextEncoder().encode(salt + ':' + pin));
+  return { salt, hash };
+}
+export async function verifyAlbumPin(pin, rec) {
+  if (!rec || !rec.hash) return true;
+  const { hash } = await hashAlbumPin(pin, rec.salt);
+  return hash === rec.hash;
+}
+// Duplicates by SHA-256 within a vault.
+export function duplicateGroups(items, vaultId = undefined) {
+  const by = new Map();
+  for (const i of items) {
+    if (i.trashed || !i.sha256) continue;
+    if (vaultId !== undefined && (i.vaultId||'real') !== vaultId) continue;
+    if (!by.has(i.sha256)) by.set(i.sha256, []);
+    by.get(i.sha256).push(i);
+  }
+  return [...by.values()].filter(g => g.length > 1);
+}
+// Trash auto-delete after 30 days (only when user enables it).
+export const trashExpired = (item, now = Date.now(), days = 30) =>
+  !!(item.trashed && item.trashedAt && now - item.trashedAt >= days * 864e5);
+// Backup integrity: SHA-256 over canonical payload string.
+export async function backupChecksum(payloadString) {
+  return sha256Hex(new TextEncoder().encode(payloadString));
+}
+export async function verifyBackup(backup) {
+  if (!backup || backup.app !== 'PicX' || !backup.payload || !backup.checksum) return {ok:false,error:'Not a PicX backup file.'};
+  const sum = await backupChecksum(backup.payload);
+  return sum === backup.checksum ? {ok:true} : {ok:false,error:'Backup integrity check failed (SHA-256 mismatch). Restore stopped.'};
+}
+// v1.1 -> v1.2 migration: tag existing records as real vault, keep everything.
+export function migrateRecord(rec) {
+  if (!rec.vaultId) rec.vaultId = 'real';
+  return rec;
+}
+
+// Gallery removal safety: only verified-successful imports may be deleted
+// from the main gallery. Duplicates/blocked/failed/interrupted never delete.
+export function planGalleryDeletion(results) {
+  return (results || [])
+    .filter(r => r && r.uri && r.imported === true && r.verified === true && !r.duplicate && !r.blocked && !r.failed)
+    .map(r => r.uri);
+}

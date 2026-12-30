@@ -116,3 +116,14 @@ opacity:0;pointer-events:none;transition:.25s;max-width:92vw;text-align:center}
 
 .lockNowBtn{background:linear-gradient(135deg,var(--accent),#5a3df0);color:#fff;font-weight:700;padding:9px 12px;white-space:nowrap}
 button[disabled]{opacity:.55;cursor:not-allowed}
+/* v1.2 */
+.grid.listMode{grid-template-columns:1fr}
+.grid.listMode .tile{aspect-ratio:auto;height:64px;display:flex;align-items:center}
+.grid.listMode .tile img{width:64px;height:64px;flex:none}
+.grid.listMode .tile .meta{position:static;background:none;color:var(--text);font-size:.9rem;padding:8px}
+.grid.listMode .tile .ph{width:64px;height:64px;flex:none}
+.view{animation:fadeIn .25s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.albumRow{transition:transform .15s}.albumRow:active{transform:scale(.99)}
+#vSpeed{width:auto;margin:0;background:rgba(255,255,255,.12);color:#fff;border:0}
+#securityLog{max-height:180px;overflow:auto;text-align:left}

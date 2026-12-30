@@ -85,3 +85,37 @@ https://apphub-nepal.vercel.app/
 - Tests: 20 vault/quota/lock + 8 analytics passed. APK v1.1 versionCode 2,
   same signer, 246,882 B, SHA-256
   `8e43a547571e717dabbe686933fe0e8028006b3cbbc735543712d736b0dfe144`.
+
+## v1.2 master update (2026-12-30, owner spec)
+Preserved v1.1 data/features (migration tags old records real vault).
+- Auto-lock default exactly 0s immediate on blur/hide/pagehide/Home/switch/
+  minimize, no grace; configurable 0/30/60/120/300/600/never(-1 explicit).
+  0 != disabled. File-picker/biometric suppress self-lock briefly.
+- PIN or password (8-32), change PIN/password, recovery code (shown once,
+  PBKDF2-wrapped master key, real reset), decoy/fake PIN separate vault/key/
+  data, failed-attempt security log, album PIN + hidden albums.
+- Android APK: FLAG_SECURE (screenshot/recording block + blank recents),
+  real biometric unlock via BiometricPrompt + AndroidKeyStore user-auth key
+  (enroll in Settings; button only when device supports + enrolled).
+  Intruder selfie NOT captured (Android silent-camera restriction, no camera
+  permission) — attempts logged instead. Web/PWA cannot block screenshots
+  or do biometric; no fake buttons there.
+- Gallery: jpg/png/webp/gif/mkv/mov etc, rename/move/copy/delete, bulk
+  favorite/album/copy/trash, search, date filter, sort, grid/list, favorites,
+  recent, duplicate detection by SHA-256 (duplicates skipped on import).
+- Viewer: video speed/fullscreen/resume position, image zoom/pan, swipe,
+  slideshow, thumbnails. Trash restore/permanent confirm/optional 30-day
+  auto-delete. Encrypted manual backup export/import, SHA-256 integrity
+  verified + backup PIN verified before restore, never auto-uploaded.
+- Premium UI dark/light + accent themes, dashboard, animations, responsive.
+- Tests 30 vault + 8 analytics passed. APK v1.2 versionCode 3, same signer
+  e82a1168…, 263,266 B, SHA-256
+  69d13f5659e067af03ad555b63c9341f7a68ca7e5b8efab2a0bf01fa75c0fca0.
+  Real-phone biometric/import test still needed.
+
+- Gallery removal (owner add): APK native import via ACTION_OPEN_DOCUMENT,
+  JS encrypts + decrypt/SHA verifies, only then MediaStore.createDeleteRequest
+  (Android 11+ system confirmation; older API direct delete attempt).
+  Never deletes on failure/duplicate/blocked/denied/interrupt. Web/PWA cannot
+  delete gallery originals, stated in UI. No .nomedia fake hide.
+  Real-device MediaStore confirmation test still needed.

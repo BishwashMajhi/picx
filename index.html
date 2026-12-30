@@ -27,12 +27,19 @@
     <p class="tagline">Your Memories. Your Private Space.</p>
     <p id="lockMsg" class="lockMsg">Enter your PIN to unlock your vault.</p>
     <div id="pinDots" aria-hidden="true"></div>
-    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off"
-      maxlength="8" placeholder="PIN (4–8 digits)" aria-label="PIN">
+    <input id="pinInput" type="password" autocomplete="off"
+      maxlength="32" placeholder="PIN or password" aria-label="PIN">
     <input id="pinConfirm" type="password" inputmode="numeric" autocomplete="off"
-      maxlength="8" placeholder="Confirm PIN" aria-label="Confirm PIN" hidden>
+      maxlength="32" placeholder="Confirm PIN / password" aria-label="Confirm PIN" hidden>
     <p id="pinError" class="error" role="alert"></p>
     <button id="unlockBtn" class="primary wide">Unlock</button>
+    <button id="biometricBtn" class="ghost wide" hidden>👆 Unlock with fingerprint / face</button>
+    <button id="forgotBtn" class="ghost wide">Forgot PIN? Use recovery code</button>
+    <div id="recoveryBox" hidden>
+      <input id="recoveryInput" type="text" autocomplete="off" placeholder="Recovery code (XXXX-XXXX-…)" aria-label="Recovery code">
+      <input id="recoveryNewPin" type="password" autocomplete="off" maxlength="32" placeholder="New PIN / password" aria-label="New PIN">
+      <button id="recoveryBtn" class="primary wide">Reset PIN with recovery code</button>
+    </div>
     <p class="lockNote">🔐 AES-256 encrypted vault, stored only on this device.<br>
     No cloud · No account · Works offline<br>
     <span class="credit">Made by Bishwash</span></p>
@@ -70,6 +77,9 @@
       <button id="importBtnHome" class="primary wide">➕ Import photos / videos</button>
       <button id="trashBtnHome" class="ghost wide">🗑 Trash (<span id="trashCount">0</span>)</button>
     </div>
+    <div class="card"><h2>♥ Favorites</h2><div id="favGrid" class="grid"></div>
+      <p id="favEmpty" class="empty">No favorites yet. Tap ♥ on any photo or video.</p>
+      <button id="dupBtn" class="ghost wide">🔍 Check duplicate files</button><p id="dupText" class="note"></p></div>
     <div class="card"><h2>🕒 Recent</h2><div id="recentGrid" class="grid"></div>
       <p id="recentEmpty" class="empty">Nothing here yet. Import your first photo or video — it will be encrypted with your PIN.</p></div>
   </section>
@@ -81,14 +91,16 @@
       <select class="sortSel" aria-label="Sort">
         <option value="newest">Newest</option><option value="oldest">Oldest</option>
         <option value="name">Name</option><option value="size">Size</option></select>
+      <select class="dateSel" aria-label="Date filter"><option value="all">All dates</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select>
       <button class="favToggle chip" aria-pressed="false">♥ Favorites</button>
+      <button class="layoutToggle chip">☰ List</button>
       <button class="selectToggle chip">Select</button>
     </div>
     <div class="bulkBar" hidden>
       <span class="bulkCount">0 selected</span>
       <button data-bulk="favorite">♥ Favorite</button>
       <button data-bulk="album">📁 Album</button>
-      <button data-bulk="trash">🗑 Trash</button>
+      <button data-bulk="copy">⧉ Copy</button><button data-bulk="trash">🗑 Trash</button>
       <button data-bulk="cancel">✕</button>
     </div>
     <div class="grid" id="photoGrid"></div>
@@ -102,14 +114,16 @@
       <select class="sortSel" aria-label="Sort">
         <option value="newest">Newest</option><option value="oldest">Oldest</option>
         <option value="name">Name</option><option value="size">Size</option></select>
+      <select class="dateSel" aria-label="Date filter"><option value="all">All dates</option><option value="today">Today</option><option value="week">This week</option><option value="month">This month</option></select>
       <button class="favToggle chip" aria-pressed="false">♥ Favorites</button>
+      <button class="layoutToggle chip">☰ List</button>
       <button class="selectToggle chip">Select</button>
     </div>
     <div class="bulkBar" hidden>
       <span class="bulkCount">0 selected</span>
       <button data-bulk="favorite">♥ Favorite</button>
       <button data-bulk="album">📁 Album</button>
-      <button data-bulk="trash">🗑 Trash</button>
+      <button data-bulk="copy">⧉ Copy</button><button data-bulk="trash">🗑 Trash</button>
       <button data-bulk="cancel">✕</button>
     </div>
     <div class="grid" id="videoGrid"></div>
@@ -120,7 +134,7 @@
   <!-- ALBUMS -->
   <section class="view" id="view-albums" hidden>
     <div id="albumListWrap">
-      <button id="newAlbumBtn" class="primary wide">➕ New album</button>
+      <button id="newAlbumBtn" class="primary wide">➕ New album</button><button id="showHiddenBtn" class="ghost wide">👁 Show hidden albums</button>
       <div id="albumList"></div>
       <p class="empty" id="albumEmpty">No albums yet. Create one, then move photos/videos into it with Select → 📁 Album.</p>
     </div>
@@ -144,25 +158,71 @@
   <!-- SETTINGS -->
   <section class="view" id="view-settings" hidden>
     <div class="card"><h2>⚙️ Settings</h2>
-      <label>Auto-lock after inactivity</label>
+      <label>Auto-lock timeout (0 seconds = immediate lock, default)</label>
       <select id="autoLockSel">
-        <option value="0">Never</option><option value="1">1 minute</option>
-        <option value="2">2 minutes</option><option value="5">5 minutes</option>
-        <option value="10">10 minutes</option><option value="30">30 minutes</option>
+        <option value="0">0 seconds — Immediate (lock on Home / switch / minimize)</option>
+        <option value="30">30 seconds</option><option value="60">1 minute</option>
+        <option value="120">2 minutes</option><option value="300">5 minutes</option>
+        <option value="600">10 minutes</option><option value="-1">Never (not recommended)</option>
       </select>
+      <p class="note">0 seconds means the vault locks <b>instantly</b> when PicX loses
+      foreground focus — Home button, switching apps, or minimizing. It never means
+      disabled. PIN/password/biometric is required every time you return.</p>
       <label>Theme</label>
       <select id="themeSel"><option value="dark">Dark</option><option value="light">Light</option></select>
-      <label>Immediate lock when app is hidden / backgrounded</label>
-      <select id="lockOnHideSel"><option value="1">On — lock instantly (recommended)</option><option value="0">Off</option></select>
+      <label>Accent colour</label>
+      <select id="accentSel"><option value="#7c5cff">Violet</option><option value="#00c2a8">Teal</option>
+      <option value="#ff5470">Rose</option><option value="#f5a623">Amber</option><option value="#2f80ed">Blue</option></select>
+      <label>Trash auto-delete</label>
+      <select id="trashAutoSel"><option value="0">Off — keep trash until I delete</option>
+      <option value="1">On — permanently delete trash after 30 days</option></select>
       <button id="lockNowBtn2" class="primary wide">🔒 Lock now (immediate)</button>
       <button id="trashBtnSettings" class="ghost wide">🗑 Open trash</button>
     </div>
-    <div class="card"><h2>🔑 Change PIN</h2>
-      <input id="oldPin" type="password" inputmode="numeric" maxlength="8" placeholder="Current PIN" aria-label="Current PIN">
-      <input id="newPin" type="password" inputmode="numeric" maxlength="8" placeholder="New PIN (4–8 digits)" aria-label="New PIN">
-      <input id="newPin2" type="password" inputmode="numeric" maxlength="8" placeholder="Confirm new PIN" aria-label="Confirm new PIN">
+    <div class="card"><h2>🔑 Change PIN / password</h2>
+      <input id="oldPin" type="password" inputmode="numeric" maxlength="32" placeholder="Current PIN / password" aria-label="Current PIN">
+      <input id="newPin" type="password" inputmode="numeric" maxlength="32" placeholder="New PIN (4–8 digits) or password (8–32 chars)" aria-label="New PIN">
+      <input id="newPin2" type="password" inputmode="numeric" maxlength="32" placeholder="Confirm new PIN / password" aria-label="Confirm new PIN">
       <p id="changePinMsg" class="note"></p>
       <button id="changePinBtn" class="primary wide">Change PIN</button>
+    </div>
+    <div class="card"><h2>🛡 Security</h2>
+      <p id="biometricText" class="note">Checking biometric support…</p>
+      <button id="biometricToggleBtn" class="ghost wide" hidden>Enable fingerprint / face unlock</button>
+      <h3>Recovery code</h3>
+      <p class="note">A recovery code can reset a forgotten PIN. It is shown once — store it safely offline. Anyone with the code can open the vault.</p>
+      <input id="recoveryPinCheck" type="password" autocomplete="off" maxlength="32" placeholder="Enter PIN to generate a new recovery code" aria-label="PIN for recovery code">
+      <button id="genRecoveryBtn" class="ghost wide">Generate new recovery code</button>
+      <p id="recoveryCodeOut" class="note" style="word-break:break-all"></p>
+      <h3>Decoy (fake) vault</h3>
+      <p class="note" id="decoyText">A separate fake PIN opens a separate empty-looking vault with its own photos/videos. Your real vault stays hidden.</p>
+      <input id="decoyPin" type="password" inputmode="numeric" maxlength="8" placeholder="Decoy PIN (4–8 digits, different from real)" aria-label="Decoy PIN">
+      <input id="decoyPin2" type="password" inputmode="numeric" maxlength="8" placeholder="Confirm decoy PIN" aria-label="Confirm decoy PIN">
+      <button id="decoyBtn" class="ghost wide">Set decoy PIN</button>
+      <button id="decoyRemoveBtn" class="ghost wide" hidden>Remove decoy vault PIN (keeps decoy files)</button>
+      <h3>Security activity</h3>
+      <div id="securityLog" class="note">No activity recorded yet.</div>
+      <button id="clearLogBtn" class="ghost wide">Clear security history</button>
+    </div>
+    <div class="card"><h2>🗑 Remove from main gallery after import</h2>
+      <p class="note" id="galleryRemoveText">In the Android APK, after a photo/video is
+      copied into PicX, AES-256 encrypted and SHA-256 verified, Android asks you to
+      confirm deleting the original from your main gallery (MediaStore). If you deny,
+      or import fails/is a duplicate, the original is <b>never</b> deleted.
+      In the browser/PWA, websites cannot delete gallery files — use the APK for this.</p>
+      <label>Automatic gallery removal (APK only)</label>
+      <select id="galleryRemoveSel"><option value="1">On — ask Android to delete original after verified import</option>
+      <option value="0">Off — keep gallery originals</option></select>
+    </div>
+    <div class="card"><h2>💾 Encrypted backup &amp; restore</h2>
+      <p class="note">Export an encrypted backup file (vault stays encrypted; your PIN is
+      still required to restore). Backup is <b>manual only</b> — PicX never uploads your
+      media automatically. Integrity is verified with SHA-256 before restoring.
+      ⚠️ Uninstalling PicX or clearing app data deletes the vault — keep a backup.</p>
+      <button id="backupExportBtn" class="primary wide">⬇ Export encrypted backup</button>
+      <button id="backupImportBtn" class="ghost wide">⬆ Restore from backup file…</button>
+      <input id="backupInput" type="file" accept=".picxbackup,application/json" hidden>
+      <p id="backupMsg" class="note"></p>
     </div>
     <div class="card"><h2>💾 Storage details</h2><p id="storageDetails" class="note">—</p></div>
     <div class="card"><h2>⭐ PicX Premium — more than 10 GB</h2>
@@ -176,20 +236,27 @@
       exceed 10 GB are blocked and your existing files are never deleted.</p>
       <button class="ghost wide" disabled aria-disabled="true">Subscribe — coming soon (no charge)</button>
     </div>
-    <div class="card"><h2>ℹ️ About PicX v1.1</h2>
+    <div class="card"><h2>ℹ️ About PicX v1.2</h2>
       <p class="note">PicX is a private photo &amp; video locker. Everything is encrypted
       (AES-256-GCM; PIN stretched with PBKDF2) and stored <b>only on this device</b>.
       Original files are preserved byte-for-byte and verified with SHA-256 on every
       view and download.</p>
-      <h3>Honest limits of v1.1</h3>
+      <h3>Honest limits of v1.2</h3>
       <ul class="limits">
         <li><b>No cloud backup, sync or account.</b> Files stay on this device.
           Uninstalling the app or clearing its data deletes the vault forever —
           download/export your originals to back them up.</li>
-        <li><b>Forgot your PIN = vault cannot be opened.</b> There is no reset,
-          because nobody else has your key.</li>
-        <li><b>Biometric (fingerprint/face) unlock is not available</b> in this
-          PWA/WebView shell — PIN only. We will not show a fake biometric button.</li>
+        <li><b>Forgot your PIN:</b> use your recovery code if you generated one
+          (Settings → Security). Without PIN or recovery code the vault cannot be
+          opened — nobody else has your key.</li>
+        <li><b>Biometric unlock</b> works only in the Android APK on devices with
+          fingerprint/face enrolled (Android Keystore + BiometricPrompt). In the
+          browser/PWA it is unavailable and no fake button is shown.</li>
+        <li><b>Screenshot / screen-recording block + blank recents preview</b> are
+          enforced in the Android APK (FLAG_SECURE). Browsers cannot block screenshots.</li>
+        <li><b>Intruder selfie is not captured:</b> Android restricts silent camera
+          capture and PicX does not ask for camera permission. Failed attempts are
+          logged in Settings → Security activity instead.</li>
         <li><b>Free up to 10 GB; more requires a subscription.</b> Checkout is not
           connected yet, so paid storage cannot be unlocked and nothing is charged.
           Imports over 10 GB are blocked; existing files are never deleted.</li>
@@ -233,6 +300,13 @@
     <button id="vZoomReset">Reset</button>
     <button id="vSlideshow">▶ Slideshow</button>
     <button id="vAlbum">📁 Album</button>
+    <button id="vRename">✏ Rename</button>
+    <button id="vCopy">⧉ Copy</button>
+    <select id="vSpeed" aria-label="Playback speed" hidden>
+      <option value="0.5">0.5×</option><option value="0.75">0.75×</option>
+      <option value="1" selected>1×</option><option value="1.25">1.25×</option>
+      <option value="1.5">1.5×</option><option value="2">2×</option></select>
+    <button id="vFullscreen">⛶ Fullscreen</button>
     <button id="vDownload">⬇ Download</button>
     <button id="vInfo">ℹ Info</button>
     <button id="vTrash">🗑 Trash</button>
@@ -247,11 +321,11 @@
   <button id="modalOk" class="primary">OK</button></div>
 </div></div>
 
-<input id="fileInput" type="file" accept="image/*,video/*" multiple hidden>
+<input id="fileInput" type="file" accept="image/*,video/*,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mkv,.mov,.webm" multiple hidden>
 <p id="toast" class="toast" role="status"></p>
 
 <script type="module" src="app.js"></script>
-<script>window.APPHUB_ANALYTICS_CONFIG={"appId": "picx", "appVersion": "1.1", "features": {"importBtnHome": "add_entry", "changePinBtn": "settings", "newAlbumBtn": "add_entry", "lockNowBtn": "settings"}, "navFeatures": {"home": "history", "photos": "search", "videos": "search", "albums": "history", "settings": "settings"}};</script>
+<script>window.APPHUB_ANALYTICS_CONFIG={"appId": "picx", "appVersion": "1.2", "features": {"importBtnHome": "add_entry", "changePinBtn": "settings", "newAlbumBtn": "add_entry", "lockNowBtn": "settings"}, "navFeatures": {"home": "history", "photos": "search", "videos": "search", "albums": "history", "settings": "settings"}};</script>
 <script src="apphub-analytics.js"></script>
 <script src="analytics-ui.js"></script>
 </body></html>
